@@ -1,0 +1,31 @@
+# 条码工坊（Barcode Workshop）
+
+> 纯前端的在线条形码生成器，支持 24 种一维码与二维码制，可调尺寸、颜色、字体并导出 PNG / JPEG / SVG / PDF / GIF，可打印；所有编码在浏览器本地完成，数据不上传。
+
+## 链接
+
+- 在线使用：https://blog.fshare.wang/get-barcode/
+- 源代码：https://github.com/soakit/get-barcode
+
+## 支持的码制
+
+- 一维：Code 128（自动 / A / B / C）、GS1-128、Code 39 与扩展、Code 93、Code 11、Codabar、EAN-13、EAN-8、UPC-A、UPC-E、UPC 扩展 2/5 位、ISBN、ITF-14、Interleaved 2 of 5、Standard 2 of 5、MSI。
+- 二维：PDF417（容错等级 L0–L8）、DataMatrix（ECC200）、GS1 DataMatrix（UDI）。
+
+## 能力
+
+- 自动补全 EAN / UPC / ITF-14 / ISBN 校验位；UPC-E 自动展开计算。
+- Code 128 用动态规划在 A/B/C 码集间取符号数最少的编码。
+- 可调模块宽度、条码高度、输出 dpi、四边留白、颜色、字体、旋转与顶部批注。
+- 导出 PNG、JPEG、SVG（矢量）、PDF、GIF；打印与「另存为 PDF」走矢量输出。
+- 无账号、无后端、无统计，可断网使用已打开的页面。
+
+## 适用范围
+
+零售商品条码（EAN-13 / UPC）、物流面单（Code 128）、仓储箱码（ITF-14）、图书 ISBN、医疗器械 UDI（GS1-128 / GS1 DataMatrix）、票据与资产标签（PDF417）。
+
+## 限制
+
+- DataMatrix 最大 132×132 方形符号，未支持 144×144 与矩形符号。
+- MSI 不做校验位计算，输入几位编码几位。
+- PDF417 的中文按 UTF-8 字节编码，个别老式扫描器需手动切换编码。

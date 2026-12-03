@@ -3,11 +3,155 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>条码工坊 · 在线条形码生成器（纯前端）</title>
-<meta name="description" content="免费在线条形码生成器，支持 Code 128、GS1-128、Code 39、Code 93、EAN-13、UPC、ITF-14 等格式，可导出 PNG、JPEG、SVG、PDF、GIF，所有编码都在浏览器本地完成。">
+<title>在线条形码生成器 - Code 128 / EAN-13 / PDF417 / DataMatrix | 条码工坊</title>
+<meta name="description" content="免费在线条形码生成器，支持 Code 128、GS1-128、EAN-13、UPC、Code 39/93/11、ITF-14、ISBN、PDF417、DataMatrix 等 24 种码制。可调尺寸、颜色与字体，导出 PNG/SVG/PDF/GIF，全部在浏览器本地生成，不上传数据。">
+<meta name="keywords" content="条形码生成器,条码生成器,在线条码,Code 128,GS1-128,EAN-13,UPC-A,UPC-E,ISBN,ITF-14,PDF417,DataMatrix,UDI,免费,矢量条码">
+<meta name="author" content="soakit">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<link rel="canonical" href="https://blog.fshare.wang/get-barcode/">
 <meta name="theme-color" content="#e8eae6">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="条码工坊">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="在线条形码生成器 · 24 种码制 · 纯前端">
+<meta property="og:description" content="支持 Code 128、GS1-128、EAN-13、UPC、ITF-14、ISBN、PDF417、DataMatrix 等 24 种码制，可导出 PNG/SVG/PDF/GIF 并直接打印，数据不出浏览器。">
+<meta property="og:url" content="https://blog.fshare.wang/get-barcode/">
+<meta property="og:image" content="https://blog.fshare.wang/get-barcode/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="条码工坊：在线条形码生成器界面示意">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="在线条形码生成器 · 24 种码制 · 纯前端">
+<meta name="twitter:description" content="Code 128、GS1-128、EAN-13、UPC、ITF-14、PDF417、DataMatrix 等 24 种码制，导出 PNG/SVG/PDF/GIF，浏览器本地生成。">
+<meta name="twitter:image" content="https://blog.fshare.wang/get-barcode/assets/og-cover.png">
+
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/ibm-plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "@id": "https://blog.fshare.wang/get-barcode/#app",
+      "name": "条码工坊",
+      "alternateName": "在线条形码生成器",
+      "url": "https://blog.fshare.wang/get-barcode/",
+      "description": "纯前端在线条形码生成器，支持 24 种一维码与二维码制，可调尺寸、颜色、字体并导出 PNG、JPEG、SVG、PDF、GIF，所有编码在浏览器本地完成。",
+      "applicationCategory": "UtilitiesApplication",
+      "applicationSubCategory": "Barcode Generator",
+      "operatingSystem": "Any",
+      "browserRequirements": "需要支持 Canvas 与 JavaScript 的现代浏览器",
+      "inLanguage": "zh-CN",
+      "isAccessibleForFree": true,
+      "datePublished": "2026-12-03",
+      "dateModified": "2026-12-03",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "CNY"
+      },
+      "screenshot": "https://blog.fshare.wang/get-barcode/assets/og-cover.png",
+      "featureList": [
+        "Code 128（自动 A/B/C 码集切换）",
+        "GS1-128 与 GS1 DataMatrix（UDI）",
+        "Code 39 / 93 / 11、Codabar、MSI",
+        "EAN-13、EAN-8、UPC-A、UPC-E、UPC 扩展、ISBN",
+        "ITF-14、Interleaved 2 of 5、Standard 2 of 5",
+        "PDF417（容错等级 L0–L8）与 DataMatrix ECC200",
+        "导出 PNG、JPEG、SVG、PDF、GIF",
+        "按毫米尺寸打印与打印预览"
+      ]
+    },
+    {
+      "@type": "HowTo",
+      "@id": "https://blog.fshare.wang/get-barcode/#howto",
+      "name": "如何在线生成条形码",
+      "totalTime": "PT2M",
+      "step": [
+        {
+          "@type": "HowToStep",
+          "name": "选择码制",
+          "text": "商品条码选 EAN-13，物流单号选 Code 128，医疗器械 UDI 选 GS1 DataMatrix。"
+        },
+        {
+          "@type": "HowToStep",
+          "name": "输入数据",
+          "text": "EAN、UPC、ITF-14 只填数字即可，缺校验位会自动补全。"
+        },
+        {
+          "@type": "HowToStep",
+          "name": "调整尺寸与样式",
+          "text": "设置模块宽度、条码高度、颜色与字体，右侧预览实时更新。"
+        },
+        {
+          "@type": "HowToStep",
+          "name": "导出或打印",
+          "text": "下载 PNG、SVG、PDF 等格式，或点「打印」按实际尺寸输出。"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://blog.fshare.wang/get-barcode/#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "生成的条形码可以免费商用吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "工具本身免费，不对生成条码的用途做限制。但 EAN-13、UPC-A 等零售商品条码的号段需要向 GS1 或中国物品编码中心申请后使用，不能自行编造厂商前缀。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "条形码扫不出来怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "先看模块宽度：小于 0.2 mm 时多数扫码设备识别率会明显下降，工具会在尺寸读数旁提示「模块偏窄」，把模块宽度调大即可。其次是打印质量，建议用矢量 SVG 或打印输出，避免截图后再放大。最后确认条码类型与扫码设备支持的码制一致。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "EAN-13 的校验位是怎么算的？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "从右往左对前 12 位数字交替乘以 3 和 1 后求和，校验位等于 (10 − 和的个位数) 再对 10 取余。本工具在只输入 12 位时自动补全校验位，输入 13 位时校验并按规则更正。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "条码数据会上传到服务器吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不会。编码、渲染与导出全部在浏览器内完成，没有后端接口，也不写 Cookie 或做统计。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "PDF417 和 DataMatrix 有什么区别？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "PDF417 是堆叠式二维条码，横向排布多行码字，适合票据、物流与资产标签；DataMatrix 是矩阵式二维条码，在很小的面积内也能容纳较多数据，常用于医疗器械 UDI 与小零件标签。两者都带纠错能力，PDF417 容错等级可选 L0–L8，DataMatrix 使用 ECC200。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "可以导出矢量文件和 PDF 吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可以。SVG 导出是矢量格式；打印走矢量输出，在打印对话框里选择「另存为 PDF」即可得到矢量 PDF。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
 </head>
 <body>
 
@@ -188,7 +332,81 @@
 
 </main>
 
+<!-- 面向搜索引擎与 AI 阅读的说明内容（与工具本身分开，不影响操作区） -->
+<section class="guide" id="guide" aria-labelledby="guide-title">
+  <h2 id="guide-title">什么是在线条形码生成器</h2>
+  <p>条码工坊是一个纯前端的<strong>在线条形码生成器</strong>：选择码制、输入数据，浏览器实时生成条码，可导出 PNG、JPEG、SVG、PDF、GIF，或按毫米尺寸直接打印。所有编码都在本地完成，条码数据不会上传到服务器。</p>
+  <p>它覆盖 24 种码制，从零售商品码 EAN-13 / UPC-A、物流与仓储用的 Code 128 / ITF-14，到医疗器械 UDI 需要的 GS1-128 与 GS1 DataMatrix，以及 PDF417、DataMatrix 等二维条码。Code 128 会自动在 A/B/C 三个码集间切换以压缩符号长度；EAN、UPC、ITF、ISBN 会自动补全校验位。</p>
+
+  <h2 id="formats">支持的码制</h2>
+  <div class="table-wrap">
+    <table class="guide-table">
+      <thead>
+        <tr><th>码制</th><th>标准 / 典型用途</th><th>输入规则</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Code 128 A/B/C</td><td>ISO/IEC 15417 · 物流、通用</td><td>ASCII 字符，自动切换码集</td></tr>
+        <tr><td>GS1-128</td><td>GS1 · UDI、批次与效期</td><td>用括号写应用标识符，如 (01)…</td></tr>
+        <tr><td>Code 39 / 扩展</td><td>ISO/IEC 16388 · 工业、资产管理</td><td>0-9、A-Z 与 - . 空格 $ / + %；扩展版支持全 ASCII</td></tr>
+        <tr><td>Code 93 / Code 11</td><td>高密度一维码</td><td>大写字母数字 / 数字与 -</td></tr>
+        <tr><td>Codabar / MSI</td><td>图书馆、血库、仓储货位</td><td>数字与少量符号</td></tr>
+        <tr><td>EAN-13 / EAN-8</td><td>ISO/IEC 15420 · 零售商品</td><td>12 / 7 位数字，自动补校验位</td></tr>
+        <tr><td>UPC-A / UPC-E</td><td>北美零售商品</td><td>自动补校验位，UPC-E 自动展开计算</td></tr>
+        <tr><td>UPC 扩展 2 / 5 位</td><td>期刊期号、书刊售价码</td><td>固定 2 位或 5 位数字</td></tr>
+        <tr><td>ISBN</td><td>图书书号</td><td>ISBN-10 或 13 位 ISBN-13</td></tr>
+        <tr><td>ITF-14 / I25 / S25</td><td>箱码、仓储与工业</td><td>仅数字，ITF-14 带保护框</td></tr>
+        <tr><td>PDF417</td><td>ISO/IEC 15438 · 票据、物流、资产标签</td><td>文本 / 数字 / 字节自动压缩，容错等级 L0–L8</td></tr>
+        <tr><td>DataMatrix / GS1 DataMatrix</td><td>ISO/IEC 16022 · UDI、小面积标签</td><td>自动选择最小方形符号，GS1 版用括号写 AI</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="howto">如何生成条形码</h2>
+  <ol class="guide-steps">
+    <li>在左侧「条码类型」里选码制：商品条码选 EAN-13，物流单号选 Code 128，医疗器械 UDI 选 GS1 DataMatrix。</li>
+    <li>输入条码数据。EAN、UPC、ITF-14 只填数字即可，缺校验位会自动补全。</li>
+    <li>按需调整模块宽度、条码高度、颜色与字体，右侧预览会实时更新。</li>
+    <li>选择 PNG、SVG、PDF 等格式下载，或点「打印」按实际尺寸输出。</li>
+  </ol>
+
+  <h2 id="faq">常见问题</h2>
+  <details class="faq">
+    <summary>生成的条形码可以免费商用吗？</summary>
+    <p>工具本身免费，不对生成条码的用途做限制。但 EAN-13、UPC-A 等零售商品条码的号段需要向 GS1 或中国物品编码中心申请后使用，不能自行编造厂商前缀。</p>
+  </details>
+  <details class="faq">
+    <summary>条形码扫不出来怎么办？</summary>
+    <p>先看模块宽度：小于 0.2 mm 时多数扫码设备识别率会明显下降，工具会在尺寸读数旁提示「模块偏窄」，把模块宽度调大即可。其次是打印质量，建议用矢量 SVG 或打印输出，避免截图后再放大。最后确认条码类型与扫码设备支持的码制一致。</p>
+  </details>
+  <details class="faq">
+    <summary>EAN-13 的校验位是怎么算的？</summary>
+    <p>从右往左对前 12 位数字交替乘以 3 和 1 后求和，校验位等于 (10 − 和的个位数) 再对 10 取余。本工具在只输入 12 位时自动补全校验位，输入 13 位时校验并按规则更正。</p>
+  </details>
+  <details class="faq">
+    <summary>条码数据会上传到服务器吗？</summary>
+    <p>不会。编码、渲染与导出全部在浏览器内完成，没有后端接口，也不写 Cookie 或做统计。</p>
+  </details>
+  <details class="faq">
+    <summary>PDF417 和 DataMatrix 有什么区别？</summary>
+    <p>PDF417 是堆叠式二维条码，横向排布多行码字，适合票据、物流与资产标签；DataMatrix 是矩阵式二维条码，在很小的面积内也能容纳较多数据，常用于医疗器械 UDI 与小零件标签。两者都带纠错能力，PDF417 容错等级可选 L0–L8，DataMatrix 使用 ECC200。</p>
+  </details>
+  <details class="faq">
+    <summary>可以导出矢量文件和 PDF 吗？</summary>
+    <p>可以。SVG 导出是矢量格式；打印走矢量输出，在打印对话框里选择「另存为 PDF」即可得到矢量 PDF。</p>
+  </details>
+
+  <h2 id="privacy">数据与隐私</h2>
+  <p>工具没有账号体系、没有后端接口，条码内容只在你的浏览器里参与编码和渲染。参数会保存在浏览器 localStorage 中，方便下次打开继续使用，可在浏览器设置里清除。字体与脚本都随页面一起加载，断网也能继续使用已打开的页面。</p>
+</section>
+
 <footer class="foot">
+  <nav class="foot-nav" aria-label="页面导航">
+    <a href="#formats">支持的码制</a>
+    <a href="#howto">如何使用</a>
+    <a href="#faq">常见问题</a>
+    <a href="#privacy">数据与隐私</a>
+    <a href="https://github.com/soakit/get-barcode" target="_blank" rel="noopener">源代码</a>
+  </nav>
   <p>所有编码与导出都在浏览器内完成，不上传数据、不写 Cookie、不做统计。</p>
   <p class="foot-meta">Code 128 · GS1-128 · Code 39 / 93 / 11 · Codabar · EAN-13 / EAN-8 · UPC-A / UPC-E · UPC 扩展 · ISBN · ITF-14 · I25 · S25 · MSI · PDF417 · DataMatrix</p>
 </footer>
