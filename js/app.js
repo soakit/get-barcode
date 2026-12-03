@@ -226,7 +226,6 @@
       return;
     }
 
-    var type = lib.get(state.type);
     var hint = $('dataHint');
     hint.className = 'field-hint';
     hint.textContent = enc.note || '';
@@ -258,7 +257,6 @@
     updateReadout(L, model);
     if (animate) sweep();
     saveState();
-    void type;
   }
 
   function fail(message) {
