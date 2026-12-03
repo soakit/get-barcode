@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>条码工坊 · 在线条形码生成器（纯前端）</title>
+<meta name="description" content="免费在线条形码生成器，支持 Code 128、GS1-128、Code 39、Code 93、EAN-13、UPC、ITF-14 等格式，可导出 PNG、JPEG、SVG、PDF、GIF，所有编码都在浏览器本地完成。">
+<meta name="theme-color" content="#e8eae6">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+    <span class="brand-text">
+      <strong>条码工坊</strong>
+      <small>barcode workshop</small>
+    </span>
+  </div>
+  <div class="topbar-meta">
+    <span class="offline-badge">纯前端 · 数据不出浏览器</span>
+    <a class="gh-link" href="https://github.com/soakit/get-barcode" target="_blank" rel="noopener">GitHub</a>
+  </div>
+</header>
+
+<main class="bench">
+
+  <section class="panel" aria-label="条码设置">
+
+    <div class="field">
+      <label for="type">条码类型</label>
+      <select id="type"></select>
+      <p class="field-hint" id="typeHint"></p>
+    </div>
+
+    <div class="field">
+      <label for="data">条码数据</label>
+      <input id="data" type="text" spellcheck="false" autocomplete="off" placeholder="输入条码内容">
+      <p class="field-hint" id="dataHint" role="status" aria-live="polite"></p>
+    </div>
+
+    <div class="group">
+      <h3>尺寸</h3>
+      <div class="row2">
+        <div class="field">
+          <label for="scale">模块宽度</label>
+          <div class="num"><input id="scale" type="number" min="1" max="10" step="0.1"><span>px</span></div>
+        </div>
+        <div class="field">
+          <label for="thickness">条码高度</label>
+          <div class="num"><input id="thickness" type="number" min="1" max="200" step="1"><span>×宽</span></div>
+        </div>
+        <div class="field">
+          <label for="dpi">输出精度</label>
+          <div class="num"><input id="dpi" type="number" min="72" max="1200" step="1"><span>dpi</span></div>
+        </div>
+        <div class="field">
+          <label for="margin">四边留白</label>
+          <div class="num"><input id="margin" type="number" min="0" max="20" step="0.5"><span>mm</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <h3>文字</h3>
+      <div class="row2">
+        <div class="field">
+          <label for="labelPos">条码号位置</label>
+          <select id="labelPos">
+            <option value="bottom">条码下方</option>
+            <option value="top">条码上方</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fontSize">字号</label>
+          <div class="num"><input id="fontSize" type="number" min="6" max="120" step="1"><span>px</span></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="fontFamily">字体</label>
+        <select id="fontFamily"></select>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="fontAlign">对齐方式</label>
+          <select id="fontAlign">
+            <option value="left">左对齐</option>
+            <option value="center">居中</option>
+            <option value="right">右对齐</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="showText">条码号</label>
+          <label class="switch">
+            <input id="showText" type="checkbox" checked>
+            <span class="switch-track" aria-hidden="true"><span class="switch-dot"></span></span>
+            <span class="switch-label" id="showTextLabel">显示</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <h3>外观</h3>
+      <div class="row2">
+        <div class="field">
+          <label for="lineColor">条码颜色</label>
+          <div class="color-field">
+            <input id="lineColor" type="color">
+            <input id="lineColorHex" type="text" class="hex" spellcheck="false" maxlength="7">
+          </div>
+        </div>
+        <div class="field">
+          <label for="bgColor">背景颜色</label>
+          <div class="color-field">
+            <input id="bgColor" type="color">
+            <input id="bgColorHex" type="text" class="hex" spellcheck="false" maxlength="7">
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="rotation">旋转角度</label>
+        <select id="rotation">
+          <option value="0">0°</option>
+          <option value="90">90°</option>
+          <option value="180">180°</option>
+          <option value="270">270°</option>
+        </select>
+      </div>
+    </div>
+
+    <details class="group annotations">
+      <summary><span>顶部批注</span><small>最多三行文字</small></summary>
+      <div id="topLines"></div>
+    </details>
+
+  </section>
+
+  <section class="stage" aria-label="条码预览与导出">
+    <div class="stage-head">
+      <h2>预览</h2>
+      <span class="readout" id="readout"></span>
+    </div>
+
+    <div class="sheet" id="sheet">
+      <span class="crop tl" aria-hidden="true"></span>
+      <span class="crop tr" aria-hidden="true"></span>
+      <span class="crop bl" aria-hidden="true"></span>
+      <span class="crop br" aria-hidden="true"></span>
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="preview" aria-label="条码预览"></canvas>
+        <p class="placeholder" id="placeholder">输入数据后这里会实时生成条码</p>
+      </div>
+      <div class="laser" aria-hidden="true"></div>
+    </div>
+
+    <div class="toolbar">
+      <div class="formats" role="radiogroup" aria-label="输出格式">
+        <label><input type="radio" name="format" value="PNG" checked><span>PNG</span></label>
+        <label><input type="radio" name="format" value="JPEG"><span>JPEG</span></label>
+        <label><input type="radio" name="format" value="SVG"><span>SVG</span></label>
+        <label><input type="radio" name="format" value="PDF"><span>PDF</span></label>
+        <label><input type="radio" name="format" value="GIF"><span>GIF</span></label>
+      </div>
+      <div class="actions">
+        <button id="download" class="btn btn-primary" type="button">下载</button>
+        <button id="print" class="btn" type="button">打印</button>
+      </div>
+    </div>
+    <p class="stage-note" id="stageNote">文件在本地生成。SVG 为矢量格式，PDF 以 300 dpi 以上无损位图嵌入。</p>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <p>所有编码与导出都在浏览器内完成，不上传数据、不写 Cookie、不做统计。</p>
+  <p class="foot-meta">Code 128 · GS1-128 · Code 39 · Code 93 · Codabar · EAN-13 / EAN-8 · UPC-A / UPC-E · ISBN · ITF-14 · MSI</p>
+</footer>
+
+<script src="js/encoders.js"></script>
+<script src="js/render.js"></script>
+<script src="js/export.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
