@@ -6,6 +6,19 @@
   'use strict';
 
   var QUIET_MODULES = 10; // 条码左右静区（模块数）
+  var measureCtx = null;
+
+  /** 测量文字宽度，供版面把批注 / 条码号一起算进画布宽度 */
+  function textWidth(text, fontPx, family) {
+    if (!text) return 0;
+    try {
+      if (!measureCtx) measureCtx = document.createElement('canvas').getContext('2d');
+      measureCtx.font = '500 ' + fontPx + 'px ' + family;
+      return measureCtx.measureText(String(text)).width;
+    } catch (e) {
+      return 0;
+    }
+  }
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -37,12 +50,25 @@
   function layout(model, dpi) {
     var k = dpi / 300;
     var ppm = Math.max(1, Math.round(model.scale * k));
-    var barH = Math.max(4, Math.round(model.thickness * model.scale * k));
     var fontPx = Math.max(6, Math.round(model.fontSize * k));
     var marginPx = Math.max(0, Math.round(model.margin * dpi / 25.4));
-    var codeW = model.bits.length * ppm;
-    var quietPx = QUIET_MODULES * ppm;
-    var innerW = codeW + quietPx * 2;
+    var codeW;
+    var barH;
+    var quietPx;
+    var innerW;
+
+    if (model.matrix) {
+      // 二维条码：高度由矩阵行列数决定，静区取 2 个模块
+      codeW = model.matrix.cols * ppm;
+      barH = model.matrix.rows * ppm;
+      quietPx = 2 * ppm;
+      innerW = codeW + quietPx * 2;
+    } else {
+      codeW = model.bits.length * ppm;
+      barH = Math.max(4, Math.round(model.thickness * model.scale * k));
+      quietPx = QUIET_MODULES * ppm;
+      innerW = codeW + quietPx * 2;
+    }
 
     var topLines = [];
     var topH = 0;
@@ -62,7 +88,17 @@
     });
 
     var labelH = model.showText ? Math.round(fontPx * 1.45) : 0;
-    var width = innerW + marginPx * 2;
+
+    // 文字可能比条码本身宽（二维条码尤其常见），画布按最宽的内容展开
+    var contentW = innerW;
+    if (model.showText) {
+      contentW = Math.max(contentW, Math.ceil(textWidth(model.text, fontPx, model.fontFamily)));
+    }
+    topLines.forEach(function (line) {
+      contentW = Math.max(contentW, Math.ceil(textWidth(line.text, line.size, line.family)));
+    });
+
+    var width = contentW + marginPx * 2;
     var height = marginPx * 2 + topH + barH + labelH;
 
     return {
@@ -74,26 +110,28 @@
       quiet: quietPx,
       codeW: codeW,
       innerW: innerW,
+      contentW: contentW,
       topH: topH,
       topLines: topLines,
       labelH: labelH,
       width: width,
       height: height,
+      barX: marginPx + (contentW - innerW) / 2 + quietPx,
       barY: marginPx + topH + (model.labelPos === 'top' ? labelH : 0)
     };
   }
 
   function alignX(L, align, offset) {
     var left = L.margin;
-    var center = L.margin + L.innerW / 2;
-    var right = L.margin + L.innerW;
+    var center = L.margin + L.contentW / 2;
+    var right = L.margin + L.contentW;
     var x = align === 'left' ? left : align === 'right' ? right : center;
-    return x + (offset / 100) * (L.innerW / 2);
+    return x + (offset / 100) * (L.contentW / 2);
   }
 
   function paint(ctx, model, L) {
     var barTop = L.barY;
-    var barX = L.margin + L.quiet;
+    var barX = L.barX;
 
     ctx.fillStyle = model.bgColor;
     ctx.fillRect(0, 0, L.width, L.height);
@@ -122,11 +160,27 @@
       ctx.fillText(model.text, x, y);
     }
 
-    // 条
+    // 条 / 模块
     ctx.fillStyle = model.lineColor;
-    barRuns(model.bits).forEach(function (run) {
-      ctx.fillRect(barX + run.x * L.ppm, barTop, run.w * L.ppm, L.barH);
-    });
+    if (model.matrix) {
+      var m = model.matrix;
+      for (var y = 0; y < m.rows; y++) {
+        var runStart = -1;
+        for (var x = 0; x <= m.cols; x++) {
+          var on = x < m.cols && m.bits.charAt(y * m.cols + x) === '1';
+          if (on && runStart < 0) runStart = x;
+          if (!on && runStart >= 0) {
+            ctx.fillRect(barX + runStart * L.ppm, barTop + y * L.ppm,
+              (x - runStart) * L.ppm, L.ppm);
+            runStart = -1;
+          }
+        }
+      }
+    } else {
+      barRuns(model.bits).forEach(function (run) {
+        ctx.fillRect(barX + run.x * L.ppm, barTop, run.w * L.ppm, L.barH);
+      });
+    }
 
     // ITF-14 保护框（粗边框，外缘距条码区一个 ring）
     if (model.bearer) {
@@ -190,7 +244,7 @@
 
   function toSvg(model, dpi) {
     var L = layout(model, dpi);
-    var barX = L.margin + L.quiet;
+    var barX = L.barX;
     var rot = model.rotation || 0;
     var outW = rot % 180 === 0 ? L.width : L.height;
     var outH = rot % 180 === 0 ? L.height : L.width;
@@ -231,10 +285,26 @@
     }
 
     var rects = [];
-    barRuns(model.bits).forEach(function (run) {
-      rects.push('<rect x="' + (barX + run.x * L.ppm) + '" y="' + L.barY +
-        '" width="' + (run.w * L.ppm) + '" height="' + L.barH + '"/>');
-    });
+    if (model.matrix) {
+      var mt = model.matrix;
+      for (var my = 0; my < mt.rows; my++) {
+        var runStart = -1;
+        for (var mx = 0; mx <= mt.cols; mx++) {
+          var on = mx < mt.cols && mt.bits.charAt(my * mt.cols + mx) === '1';
+          if (on && runStart < 0) runStart = mx;
+          if (!on && runStart >= 0) {
+            rects.push('<rect x="' + (barX + runStart * L.ppm) + '" y="' + (L.barY + my * L.ppm) +
+              '" width="' + ((mx - runStart) * L.ppm) + '" height="' + L.ppm + '"/>');
+            runStart = -1;
+          }
+        }
+      }
+    } else {
+      barRuns(model.bits).forEach(function (run) {
+        rects.push('<rect x="' + (barX + run.x * L.ppm) + '" y="' + L.barY +
+          '" width="' + (run.w * L.ppm) + '" height="' + L.barH + '"/>');
+      });
+    }
     if (rects.length) {
       parts.push('<g fill="' + esc(model.lineColor) + '">' + rects.join('') + '</g>');
     }

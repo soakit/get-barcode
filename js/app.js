@@ -36,6 +36,7 @@
     lineColor: '#000000',
     bgColor: '#ffffff',
     format: 'PNG',
+    pdfEc: 2,
     topTexts: [
       { text: '', size: 12, align: 'center', offset: 0 },
       { text: '', size: 12, align: 'center', offset: 0 },
@@ -143,11 +144,23 @@
     $('bgColor').value = normalizeHex(state.bgColor);
     $('bgColorHex').value = normalizeHex(state.bgColor);
     $('rotation').value = String(state.rotation);
+    $('pdfEc').value = String(state.pdfEc);
     var radios = document.querySelectorAll('input[name="format"]');
     for (var i = 0; i < radios.length; i++) {
       radios[i].checked = radios[i].value === state.format;
     }
     $('typeHint').textContent = lib.get(state.type).hint;
+    applyTypeUi();
+  }
+
+  /** 二维条码不需要“高度”，PDF417 才显示容错等级 */
+  function applyTypeUi() {
+    var type = lib.get(state.type);
+    var is2d = type.kind === '2d';
+    $('thickness').disabled = is2d;
+    var field = $('thickness').closest('.field');
+    if (field) field.classList.toggle('is-disabled', is2d);
+    $('pdfEcField').hidden = state.type !== 'pdf417';
   }
 
   function normalizeHex(v) {
@@ -176,6 +189,7 @@
     state.fontAlign = $('fontAlign').value;
     state.showText = $('showText').checked;
     state.rotation = parseInt($('rotation').value, 10) || 0;
+    state.pdfEc = parseInt($('pdfEc').value, 10) || 0;
 
     state.topTexts = state.topTexts.map(function (line, i) {
       return {
@@ -188,8 +202,7 @@
   }
 
   function buildModel(enc) {
-    return {
-      bits: enc.bits,
+    var model = {
       text: enc.text,
       scale: state.scale,
       thickness: state.thickness,
@@ -205,6 +218,9 @@
       bgColor: state.bgColor,
       bearer: !!enc.bearer
     };
+    if (enc.matrix) model.matrix = enc.matrix;
+    else model.bits = enc.bits;
+    return model;
   }
 
   /* ---------------- 渲染 ---------------- */
@@ -220,7 +236,7 @@
   function refresh(animate) {
     var enc;
     try {
-      enc = lib.encode(state.type, state.data);
+      enc = lib.encode(state.type, state.data, { pdfEc: state.pdfEc });
     } catch (err) {
       fail(err.message);
       return;
@@ -293,7 +309,10 @@
     var dpi = state.dpi;
     var mmW = (w / dpi * 25.4).toFixed(1);
     var mmH = (h / dpi * 25.4).toFixed(1);
-    $('readout').textContent = model.bits.length + ' 模块 · ' + mmW + ' × ' + mmH +
+    var modules = model.matrix
+      ? model.matrix.cols + ' × ' + model.matrix.rows
+      : String(model.bits.length);
+    $('readout').textContent = modules + ' 模块 · ' + mmW + ' × ' + mmH +
       ' mm · ' + w + ' × ' + h + ' px · ' + dpi + ' dpi';
   }
 
@@ -339,8 +358,9 @@
       if (id === 'type') {
         state.type = e.target.value;
         $('typeHint').textContent = lib.get(state.type).hint;
+        applyTypeUi();
         var probe = null;
-        try { probe = lib.encode(state.type, state.data); } catch (err) { probe = null; }
+        try { probe = lib.encode(state.type, state.data, { pdfEc: state.pdfEc }); } catch (err) { probe = null; }
         if (!probe) {
           state.data = lib.get(state.type).sample;
           $('data').value = state.data;

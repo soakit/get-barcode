@@ -61,6 +61,20 @@
           <div class="num"><input id="margin" type="number" min="0" max="20" step="0.5"><span>mm</span></div>
         </div>
       </div>
+      <div class="field" id="pdfEcField" hidden>
+        <label for="pdfEc">PDF417 容错等级</label>
+        <select id="pdfEc">
+          <option value="0">L0 · 2 个纠错码字</option>
+          <option value="1">L1 · 4 个纠错码字</option>
+          <option value="2">L2 · 8 个纠错码字</option>
+          <option value="3">L3 · 16 个纠错码字</option>
+          <option value="4">L4 · 32 个纠错码字</option>
+          <option value="5">L5 · 64 个纠错码字</option>
+          <option value="6">L6 · 128 个纠错码字</option>
+          <option value="7">L7 · 256 个纠错码字</option>
+          <option value="8">L8 · 512 个纠错码字</option>
+        </select>
+      </div>
     </div>
 
     <div class="group">
@@ -176,10 +190,11 @@
 
 <footer class="foot">
   <p>所有编码与导出都在浏览器内完成，不上传数据、不写 Cookie、不做统计。</p>
-  <p class="foot-meta">Code 128 · GS1-128 · Code 39 · Code 93 · Codabar · EAN-13 / EAN-8 · UPC-A / UPC-E · ISBN · ITF-14 · MSI</p>
+  <p class="foot-meta">Code 128 · GS1-128 · Code 39 / 93 / 11 · Codabar · EAN-13 / EAN-8 · UPC-A / UPC-E · UPC 扩展 · ISBN · ITF-14 · I25 · S25 · MSI · PDF417 · DataMatrix</p>
 </footer>
 
 <script src="js/encoders.js"></script>
+<script src="js/encoders-2d.js"></script>
 <script src="js/render.js"></script>
 <script src="js/export.js"></script>
 <script src="js/app.js"></script>

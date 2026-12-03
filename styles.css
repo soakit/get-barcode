@@ -134,6 +134,8 @@ body {
 
 .field { margin-bottom: 14px; }
 .field:last-child { margin-bottom: 0; }
+.field.is-disabled { opacity: .4; }
+.field.is-disabled input { cursor: not-allowed; }
 
 .field > label {
   display: block;

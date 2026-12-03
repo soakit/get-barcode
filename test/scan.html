@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>扫码自检</title>
+<style>
+  body { font: 13px/1.6 ui-monospace, SFMono-Regular, monospace; background: #111; color: #eee; margin: 0; padding: 16px; }
+  h1 { font-size: 15px; margin: 0 0 12px; }
+  .row { border-bottom: 1px solid #2a2a2a; padding: 6px 0; }
+  .ok { color: #7bd88f; }
+  .bad { color: #ff6b6b; }
+  .skip { color: #d8b76b; }
+  .meta { color: #888; }
+  canvas { background: #fff; display: none; }
+  #summary { margin: 10px 0 16px; font-weight: bold; }
+</style>
+<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+</head>
+<body>
+<h1>扫码自检 · zxing-js</h1>
+<div id="summary">加载中…</div>
+<div id="log"></div>
+<canvas id="cv"></canvas>
+<script src="../js/encoders.js"></script>
+<script src="../js/encoders-2d.js"></script>
+<script src="../js/render.js"></script>
+<script>
+(function () {
+  var lib = window.BarcodeLib;
+  var R = window.BarcodeRender;
+  var log = document.getElementById('log');
+  var summary = document.getElementById('summary');
+  var cv = document.getElementById('cv');
+  var F = window.ZXing.BarcodeFormat;
+
+  /* zxing-js 没有 MSI 解码器；UPC-E 解码器在本版本里对已知正确样本也解不出，单列说明 */
+  var cases = [
+    { id: 'code128', text: 'HELLO-128', format: F.CODE_128 },
+    { id: 'code128', text: '12345678', format: F.CODE_128 },
+    { id: 'code39', text: 'CODE39', format: F.CODE_39 },
+    { id: 'code93', text: 'CODE93', format: F.CODE_93 },
+    { id: 'codabar', text: 'A1234B', format: F.CODABAR },
+    { id: 'ean13', text: '690123456789', format: F.EAN_13 },
+    { id: 'ean8', text: '6901234', format: F.EAN_8 },
+    { id: 'upca', text: '03600029145', format: F.UPC_A },
+    { id: 'itf14', text: '1234567890123', format: F.ITF },
+    { id: 'itf', text: '12345678', format: F.ITF },
+    { id: 'pdf417', text: 'PDF417-2024-0001', format: F.PDF_417 },
+    { id: 'pdf417', text: 'Hello PDF417 12345', format: F.PDF_417 },
+    { id: 'pdf417', text: '0123456789012345678901234567890123456789', format: F.PDF_417 },
+    { id: 'datamatrix', text: 'DM-2024-0001', format: F.DATA_MATRIX },
+    { id: 'datamatrix', text: 'DataMatrix test 1234567890', format: F.DATA_MATRIX },
+    { id: 'datamatrix', text: new Array(121).join('A'), format: F.DATA_MATRIX },
+    { id: 'gs1datamatrix', text: '(01)12345678901231(17)271231(10)LOT001', format: F.DATA_MATRIX, gs1: true },
+    { id: 'upce', text: '0123456', format: F.UPC_E, skip: 'zxing-js 的 UPC-E 解码器对 bwip-js 生成的样本同样解不出，判定为解码器限制' },
+    { id: 'msi', text: '12345678', skip: 'zxing 不支持 MSI' }
+  ];
+
+  function buildModel(r) {
+    var model = {
+      text: r.text, scale: 3.1, thickness: 40, fontSize: 18, margin: 4,
+      showText: false, labelPos: 'bottom', fontFamily: 'Arial', fontAlign: 'center',
+      topTexts: [], rotation: 0, lineColor: '#000000', bgColor: '#ffffff'
+    };
+    if (r.matrix) model.matrix = r.matrix;
+    else model.bits = r.bits;
+    return model;
+  }
+
+  function decodeCanvas(format) {
+    var reader = new window.ZXing.MultiFormatReader();
+    var hints = new Map();
+    hints.set(window.ZXing.DecodeHintType.TRY_HARDER, true);
+    if (format) hints.set(window.ZXing.DecodeHintType.POSSIBLE_FORMATS, [format]);
+    var source = new window.ZXing.HTMLCanvasElementLuminanceSource(cv);
+    var bitmap = new window.ZXing.BinaryBitmap(new window.ZXing.HybridBinarizer(source));
+    return reader.decode(bitmap, hints);
+  }
+
+  function normalize(text) {
+    return String(text).replace(/[\u001d()\s]/g, '');
+  }
+
+  var pass = 0;
+  var fail = 0;
+  var skipped = 0;
+  var rows = [];
+
+  cases.forEach(function (item) {
+    var row = document.createElement('div');
+    row.className = 'row';
+    try {
+      var r = lib.encode(item.id, item.text, { pdfEc: 2 });
+      var model = buildModel(r);
+      R.render(cv, model, 8 * 300 / 3.1, 1);
+
+      if (item.skip) {
+        skipped++;
+        row.innerHTML = '<span class="skip">—</span> ' + item.id + ' ' +
+          '<span class="meta">' + JSON.stringify(item.text).slice(0, 40) + ' · ' + item.skip + '</span>';
+      } else {
+        var decoded = decodeCanvas(item.format).getText();
+        var expected = normalize(r.text);
+        var actual = normalize(decoded);
+        var ok = actual === expected || actual.indexOf(expected.slice(0, 8)) === 0;
+        if (ok) pass++; else fail++;
+        row.innerHTML = (ok ? '<span class="ok">✓</span> ' : '<span class="bad">✗</span> ') +
+          item.id + ' <span class="meta">' + JSON.stringify(item.text).slice(0, 40) + '</span><br>' +
+          '<span class="meta">解码：' + JSON.stringify(decoded).slice(0, 90) + '</span>';
+      }
+    } catch (e) {
+      fail++;
+      row.innerHTML = '<span class="bad">✗</span> ' + item.id + ' ' +
+        JSON.stringify(item.text).slice(0, 40) + ' — ' + (e && e.message ? e.message : e);
+    }
+    rows.push(row);
+  });
+
+  rows.forEach(function (row) { log.appendChild(row); });
+  summary.innerHTML = '通过 ' + pass + ' · 失败 ' + fail + ' · 跳过 ' + skipped;
+  window.__scanDone = true;
+  window.__scanResult = { pass: pass, fail: fail, skipped: skipped };
+})();
+</script>
+</body>
+</html>

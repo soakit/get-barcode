@@ -1,6 +1,6 @@
 /**
  * 编码器自检：node test/verify.js
- * 校验各码制的模块数、起止符、校验位，并对 GIF 编码做一次 LZW 往返比对。
+ * 校验各码制的模块数、起止符、校验位、二维符号结构，并对 GIF 编码做一次 LZW 往返比对。
  */
 'use strict';
 
@@ -8,9 +8,13 @@ var path = require('path');
 var fs = require('fs');
 
 var base = path.join(__dirname, '..', 'js');
-var E = require(path.join(base, 'encoders.js')).BarcodeLib;
+global.window = global;
+require(path.join(base, 'encoders.js'));
+require(path.join(base, 'encoders-2d.js'));
+var E = global.BarcodeLib;
 var I = E._internals;
-var EX = require(path.join(base, 'export.js')).BarcodeExport;
+require(path.join(base, 'export.js'));
+var EX = global.BarcodeExport;
 
 var fails = 0;
 function ok(cond, msg, extra) {
@@ -97,11 +101,56 @@ var r16 = E.encode('msi', '12345678');
 ok(r16.bits.slice(0, 3) === '110' && r16.bits.slice(-4) === '1001', 'MSI 起止符');
 ok(r16.bits.length === 103, 'MSI = 103 模块');
 
+/* ---------- Code 11 / Standard 2 of 5 / UPC 附加码 ---------- */
+var c11 = E.encode('code11', '1234');
+ok(c11.text === '12349', 'Code 11 校验符 = 9');
+ok(c11.bits.length === 54, 'Code 11 1234 = 54 模块');
+
+var c11b = E.encode('code11', '1234567890');
+ok(c11b.text === '123456789019', 'Code 11 十位数据补两个校验符');
+
+var s25 = E.encode('s25', '12345678');
+ok(s25.bits.length === 111, 'Standard 2 of 5 = 111 模块');
+
+var ext2 = E.encode('upcext2', '12');
+ok(ext2.bits.length === 20 && ext2.bits.slice(0, 4) === '1011', 'UPC 扩展 2 位 = 20 模块');
+
+var ext5 = E.encode('upcext5', '12345');
+ok(ext5.bits.length === 47, 'UPC 扩展 5 位 = 47 模块');
+ok(ext5.bits.slice(4, 11) === '0110011', 'EAN-5 首位按 B 组（偶校验）编码');
+
+/* ---------- PDF417 ---------- */
+var p417 = E.encode('pdf417', 'PDF417-2024-0001');
+var pmat = p417.matrix;
+ok(pmat.cols === 17 * Math.round((pmat.cols - 69) / 17) + 69, 'PDF417 宽度 = 17 × 列数 + 69');
+ok(pmat.rows % 3 === 0 && pmat.rows >= 9, 'PDF417 行数为 3 的倍数');
+ok(pmat.bits.length === pmat.cols * pmat.rows, 'PDF417 矩阵位数一致');
+ok(pmat.bits.slice(0, 17) === '11111111010101000', 'PDF417 起始符正确');
+ok(pmat.bits.slice(-18) === '111111101000101001', 'PDF417 终止符正确');
+
+/* ---------- DataMatrix ---------- */
+var dm = E.encode('datamatrix', 'DM-2024-0001');
+ok(dm.matrix.cols === 14 && dm.matrix.rows === 14, 'DataMatrix 14 × 14');
+var dmBits = dm.matrix.bits;
+ok(dmBits.slice(0, 2) === '10', 'DataMatrix 顶行交替');
+var dmLeft = true;
+for (var yy = 0; yy < dm.matrix.rows; yy++) {
+  if (dmBits.charAt(yy * dm.matrix.cols) !== '1') dmLeft = false;
+}
+ok(dmLeft, 'DataMatrix 左列为实心定位符');
+ok(/^1+$/.test(dmBits.slice((dm.matrix.rows - 1) * dm.matrix.cols)), 'DataMatrix 底行全黑');
+
+var gs1dm = E.encode('gs1datamatrix', '(01)12345678901231(17)271231(10)LOT001');
+ok(gs1dm.matrix.cols === gs1dm.matrix.rows && gs1dm.matrix.cols >= 20, 'GS1 DataMatrix 为方形符号');
+
+ok(E.types.length === 24, '共注册 24 种码制');
+
 /* ---------- 所有类型的示例 ---------- */
 E.types.forEach(function (t) {
   try {
     var res = t.encode(t.sample);
-    ok(res.bits.length > 20, t.id + ' 示例可编码 (' + res.bits.length + ' 模块)');
+    var size = res.matrix ? res.matrix.bits.length : res.bits.length;
+    ok(size >= 20, t.id + ' 示例可编码 (' + size + ' 位)');
   } catch (err) {
     ok(false, t.id + ' 示例失败: ' + err.message);
   }

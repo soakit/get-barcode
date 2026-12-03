@@ -603,6 +603,97 @@
     return { bits: bits + '1001', text: d };
   }
 
+  /* ---------------- Code 11 ---------------- */
+
+  /* 6 个元素：3 条 2 空 + 1 个字符间隔 */
+  var C11_PATTERNS = {
+    '0': '111121', '1': '211121', '2': '121121', '3': '221111',
+    '4': '112121', '5': '212111', '6': '122111', '7': '111221',
+    '8': '211211', '9': '211111', '-': '112111'
+  };
+  var C11_START = '112211';
+
+  function code11Encode(text) {
+    var data = String(text).replace(/\s/g, '');
+    if (!data.length) throw new Error('请输入条码数据');
+    if (!/^[0-9-]+$/.test(data)) throw new Error('Code 11 只支持数字与 -');
+    if (data.length > 100) throw new Error('Code 11 数据过长（最多 100 位）');
+
+    var values = [];
+    for (var i = 0; i < data.length; i++) {
+      values.push(data.charAt(i) === '-' ? 10 : parseInt(data.charAt(i), 10));
+    }
+    var n = values.length;
+    var c1 = 0;
+    var c2 = 0;
+    for (i = 0; i < n; i++) {
+      c1 += (((n - i - 1) % 10) + 1) * values[i];
+      c2 += (((n - i) % 9) + 1) * values[i];
+    }
+    c1 %= 11;
+    c2 = (c2 + c1) % 11;
+
+    var checks = [c1];
+    if (n >= 10) checks.push(c2);
+
+    var chars = data + checks.map(function (v) { return v === 10 ? '-' : String(v); }).join('');
+    var bits = widthsToBits(C11_START, true);
+    for (i = 0; i < chars.length; i++) {
+      var p = C11_PATTERNS[chars.charAt(i)];
+      if (!p) throw new Error('Code 11 不支持字符：' + chars.charAt(i));
+      bits += widthsToBits(p, true);
+    }
+    bits += widthsToBits(C11_START.slice(0, 5), true); // 终止符比起始符少一个间隔
+    return { bits: bits, text: chars };
+  }
+
+  /* ---------------- Standard 2 of 5（工业 2 of 5） ---------------- */
+
+  /* 每位 5 根条，其中 2 根为宽条 */
+  var S25_BARS = ['00110', '10001', '01001', '11000', '00101',
+    '10100', '01100', '00011', '10010', '01010'];
+
+  function s25Encode(text) {
+    var d = needDigits(text, 1, 40, 'Standard 2 of 5');
+    var bits = widthsToBits('212111', true); // 起始符
+    for (var i = 0; i < d.length; i++) {
+      var w = S25_BARS[parseInt(d.charAt(i), 10)];
+      var pattern = '';
+      for (var j = 0; j < 5; j++) {
+        pattern += (w.charAt(j) === '1' ? '2' : '1');
+        pattern += '1'; // 条与条之间的窄空
+      }
+      bits += widthsToBits(pattern, true);
+    }
+    bits += widthsToBits('21112', true); // 终止符
+    return { bits: bits, text: d };
+  }
+
+  /* ---------------- UPC / EAN 附加码 ---------------- */
+
+  var EAN2_PARITY = ['AA', 'AB', 'BA', 'BB'];
+  var EAN5_PARITY = ['BBAAA', 'BABAA', 'BAABA', 'BAAAB', 'ABBAA',
+    'AABBA', 'AAABB', 'ABABA', 'ABAAB', 'AABAB'];
+
+  function eanAddonEncode(text, size) {
+    var d = needDigits(text, size, size, 'UPC 扩展码');
+    var parity;
+    if (size === 2) {
+      parity = EAN2_PARITY[parseInt(d, 10) % 4];
+    } else {
+      var sum = 3 * (Number(d.charAt(0)) + Number(d.charAt(2)) + Number(d.charAt(4))) +
+        9 * (Number(d.charAt(1)) + Number(d.charAt(3)));
+      parity = EAN5_PARITY[sum % 10];
+    }
+    var bits = '1011'; // 起始符
+    for (var i = 0; i < size; i++) {
+      var digit = parseInt(d.charAt(i), 10);
+      bits += parity.charAt(i) === 'A' ? EAN_L[digit] : EAN_G[digit];
+      if (i < size - 1) bits += '01'; // 字符间隔
+    }
+    return { bits: bits, text: d };
+  }
+
   /* ---------------- 类型注册表 ---------------- */
 
   var TYPES = [
@@ -663,6 +754,13 @@
       encode: function (t) { return code93Encode(t, false); }
     },
     {
+      id: 'code11',
+      label: 'Code 11',
+      sample: '123-456789',
+      hint: '数字与 -，自动补 1–2 位校验符',
+      encode: function (t) { return code11Encode(t); }
+    },
+    {
       id: 'codabar',
       label: 'Codabar',
       sample: 'A123456A',
@@ -698,6 +796,20 @@
       encode: function (t) { return upceEncode(t); }
     },
     {
+      id: 'upcext2',
+      label: 'UPC 扩展 2 位',
+      sample: '12',
+      hint: '2 位数字，常用作期刊期号',
+      encode: function (t) { return eanAddonEncode(t, 2); }
+    },
+    {
+      id: 'upcext5',
+      label: 'UPC 扩展 5 位',
+      sample: '12345',
+      hint: '5 位数字，常用作书刊售价码',
+      encode: function (t) { return eanAddonEncode(t, 5); }
+    },
+    {
       id: 'isbn',
       label: 'ISBN 书号',
       sample: '9787111123456',
@@ -719,6 +831,13 @@
       encode: function (t) { return itfEncode(t, false); }
     },
     {
+      id: 's25',
+      label: 'Standard 2 of 5',
+      sample: '12345678',
+      hint: '工业 2 of 5，仅数字',
+      encode: function (t) { return s25Encode(t); }
+    },
+    {
       id: 'msi',
       label: 'MSI',
       sample: '12345678',
@@ -730,19 +849,34 @@
   var BY_ID = {};
   TYPES.forEach(function (t) { BY_ID[t.id] = t; });
 
+  function registerTypes(list) {
+    (list || []).forEach(function (t) {
+      if (BY_ID[t.id]) return;
+      TYPES.push(t);
+      BY_ID[t.id] = t;
+    });
+    return TYPES;
+  }
+
   global.BarcodeLib = {
     types: TYPES,
+    register: registerTypes,
     get: function (id) { return BY_ID[id] || BY_ID.code128; },
-    encode: function (id, text) {
+    encode: function (id, text, opts) {
       var type = BY_ID[id] || BY_ID.code128;
-      var res = type.encode(String(text == null ? '' : text));
-      if (!res || !res.bits || !/^[01]+$/.test(res.bits)) {
+      var res = type.encode(String(text == null ? '' : text), opts);
+      if (!res || (!res.bits && !res.matrix)) {
+        throw new Error('编码失败，请检查数据');
+      }
+      if (res.bits && !/^[01]+$/.test(res.bits)) throw new Error('编码失败，请检查数据');
+      if (res.matrix && (!res.matrix.bits || !/^[01]+$/.test(res.matrix.bits))) {
         throw new Error('编码失败，请检查数据');
       }
       res.typeId = type.id;
       res.typeLabel = type.label;
       res.sample = type.sample;
       res.hint = type.hint;
+      res.kind = type.kind || '1d';
       return res;
     },
     _internals: {
