@@ -37,6 +37,7 @@
     bgColor: '#ffffff',
     format: 'PNG',
     pdfEc: 2,
+    printMode: 'fit',
     topTexts: [
       { text: '', size: 12, align: 'center', offset: 0 },
       { text: '', size: 12, align: 'center', offset: 0 },
@@ -278,7 +279,7 @@
 
   /**
    * 打印容器：放一份按毫米定尺寸的矢量 SVG。
-   * 「打印」按钮和浏览器 Cmd/Ctrl+P 都走这里，避免打印屏幕上的小画布。
+   * 铺满纸张与实际尺寸两种模式靠 body 上的 class 切换打印样式。
    */
   function updatePrintSheet() {
     var host = $('printSheet');
@@ -292,6 +293,67 @@
     } catch (e) {
       host.innerHTML = '';
     }
+  }
+
+  function applyPrintMode(mode, persist) {
+    state.printMode = mode === 'actual' ? 'actual' : 'fit';
+    document.body.classList.toggle('print-fit', state.printMode === 'fit');
+    document.body.classList.toggle('print-actual', state.printMode === 'actual');
+    var radios = document.querySelectorAll('input[name="printMode"]');
+    for (var i = 0; i < radios.length; i++) {
+      radios[i].checked = radios[i].value === state.printMode;
+    }
+    if (persist) saveState();
+  }
+
+  function openPrintModal() {
+    if (!lastModel) return;
+    applyPrintMode(state.printMode, false);
+    $('printModal').hidden = false;
+    renderPrintPreview();
+    $('printGo').focus();
+  }
+
+  function closePrintModal() {
+    $('printModal').hidden = true;
+    $('print').focus();
+  }
+
+  /** 在 A4 示意纸上按比例画出条码，让用户先看到打印结果（用百分比，不依赖测量） */
+  function renderPrintPreview() {
+    if (!lastModel || $('printModal').hidden) return;
+    var p;
+    try {
+      p = EXPORT.svgForPrint(lastModel, state.dpi);
+    } catch (e) {
+      return;
+    }
+    var label = $('paperLabel');
+    label.innerHTML = p.svg;
+    var svg = label.querySelector('svg');
+    if (!svg) return;
+
+    var PAGE_W = 210;
+    var PAGE_H = 297;
+    var mmW = p.mmW;
+    var mmH = p.mmH;
+
+    if (state.printMode === 'fit') {
+      var k = Math.min((PAGE_W - 16) / mmW, (PAGE_H - 16) / mmH);
+      mmW *= k;
+      mmH *= k;
+    }
+
+    label.style.width = (mmW / PAGE_W * 100).toFixed(3) + '%';
+    label.style.height = (mmH / PAGE_H * 100).toFixed(3) + '%';
+    svg.style.width = '100%';
+    svg.style.height = '100%';
+
+    $('printCaption').textContent = (state.printMode === 'fit' ? '铺满纸张：' : '实际尺寸：') +
+      mmW.toFixed(1) + ' × ' + mmH.toFixed(1) + ' mm · A4 示意图';
+    $('printTip').textContent = state.printMode === 'fit'
+      ? '铺满纸张会把条码等比放大到页面可打印区域，实物尺寸随之变化；标签打印请选实际尺寸。'
+      : '实际尺寸按毫米原样输出，适合标签纸；打在 A4 上会显得小。';
   }
 
   function schedulePrintSheet() {
@@ -452,19 +514,45 @@
       }
     });
 
-    $('print').addEventListener('click', function () {
-      if (!lastModel) return;
-      updatePrintSheet();
-      note('打印时请把缩放设为 100%');
-      setTimeout(function () { window.print(); }, 60);
+    $('print').addEventListener('click', openPrintModal);
+
+    $('printClose').addEventListener('click', closePrintModal);
+    $('printCancel').addEventListener('click', closePrintModal);
+    $('printModal').addEventListener('click', function (e) {
+      if (e.target === this) closePrintModal();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !$('printModal').hidden) closePrintModal();
     });
 
-    window.addEventListener('beforeprint', updatePrintSheet);
+    var modeRadios = document.querySelectorAll('input[name="printMode"]');
+    for (var mi = 0; mi < modeRadios.length; mi++) {
+      modeRadios[mi].addEventListener('change', function (e) {
+        applyPrintMode(e.target.value, true);
+        renderPrintPreview();
+      });
+    }
+
+    $('printGo').addEventListener('click', function () {
+      if (!lastModel) return;
+      updatePrintSheet();
+      closePrintModal();
+      note('打印在对话框里选 100% 缩放');
+      setTimeout(function () { window.print(); }, 80);
+    });
+
+    window.addEventListener('beforeprint', function () {
+      applyPrintMode(state.printMode, false);
+      updatePrintSheet();
+    });
 
     var resizeTimer = null;
     window.addEventListener('resize', function () {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(function () { refresh(false); }, 150);
+      resizeTimer = setTimeout(function () {
+        refresh(false);
+        renderPrintPreview();
+      }, 150);
     });
 
     var sheet = $('sheet');
@@ -490,6 +578,7 @@
   buildFontSelect();
   buildTopLines();
   syncForm();
+  applyPrintMode(state.printMode, false);
   bind();
   refresh(false);
   setTimeout(function () { sweep(); }, 260);

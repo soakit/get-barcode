@@ -183,7 +183,7 @@
         <button id="print" class="btn" type="button">打印</button>
       </div>
     </div>
-    <p class="stage-note" id="stageNote">文件在本地生成。打印按实际毫米尺寸矢量输出，请在打印对话框里把缩放设为 100%、关闭「适应页面」。</p>
+    <p class="stage-note" id="stageNote">文件在本地生成。打印为矢量输出，可先预览再选「铺满纸张」或「实际尺寸」。</p>
   </section>
 
 </main>
@@ -193,7 +193,32 @@
   <p class="foot-meta">Code 128 · GS1-128 · Code 39 / 93 / 11 · Codabar · EAN-13 / EAN-8 · UPC-A / UPC-E · UPC 扩展 · ISBN · ITF-14 · I25 · S25 · MSI · PDF417 · DataMatrix</p>
 </footer>
 
-<!-- 打印时只显示这块：矢量 SVG，按实际毫米尺寸输出 -->
+<!-- 打印预览：参考原站先预览再打印，并区分「铺满纸张 / 实际尺寸」 -->
+<div class="modal" id="printModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="printTitle">
+    <header class="modal-head">
+      <h2 id="printTitle">打印预览</h2>
+      <button type="button" class="modal-close" id="printClose" aria-label="关闭打印预览">×</button>
+    </header>
+    <div class="modal-body">
+      <div class="paper" id="printPaper">
+        <div class="paper-label" id="paperLabel"></div>
+      </div>
+      <p class="print-caption" id="printCaption"></p>
+      <div class="print-opts">
+        <label><input type="radio" name="printMode" value="fit"> 铺满纸张 <small>等比放大到页面</small></label>
+        <label><input type="radio" name="printMode" value="actual"> 实际尺寸 <small>按毫米原样输出</small></label>
+      </div>
+      <p class="print-tip" id="printTip">铺满纸张会放大条码，实物尺寸随之变化；标签打印请选实际尺寸。</p>
+    </div>
+    <footer class="modal-foot">
+      <button type="button" class="btn" id="printCancel">关闭</button>
+      <button type="button" class="btn btn-primary" id="printGo">打印 / 导出 PDF</button>
+    </footer>
+  </div>
+</div>
+
+<!-- 打印时只显示这块：矢量 SVG，按实际毫米尺寸或铺满页面输出 -->
 <div class="print-sheet" id="printSheet" aria-hidden="true"></div>
 
 <script src="js/encoders.js"></script>

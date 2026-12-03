@@ -536,7 +536,109 @@ label.switch { display: flex; align-items: center; gap: 9px; height: 38px; margi
   * { transition-duration: .01ms !important; }
 }
 
-/* 打印：只输出 print-sheet 里的矢量图，按实际毫米尺寸排版 */
+/* ---------------- 打印预览弹窗 ---------------- */
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(18, 23, 27, .45);
+}
+.modal[hidden] { display: none; }
+
+.modal-card {
+  display: flex;
+  flex-direction: column;
+  width: min(520px, 100%);
+  max-height: 92vh;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 18px 50px rgba(18, 23, 27, .2);
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.modal-head h2 {
+  margin: 0;
+  font: 500 11px/1 var(--mono);
+  letter-spacing: .12em;
+  color: var(--muted);
+}
+.modal-close {
+  border: 0;
+  background: none;
+  padding: 0 2px;
+  font: 400 20px/1 var(--sans);
+  color: var(--muted);
+  cursor: pointer;
+}
+.modal-close:hover { color: var(--ink); }
+.modal-close:focus-visible { outline: 2px solid var(--laser); outline-offset: 2px; }
+
+.modal-body { padding: 18px 16px 8px; overflow: auto; }
+
+.paper {
+  position: relative;
+  width: min(250px, 62%);
+  aspect-ratio: 210 / 297;
+  margin: 0 auto;
+  background: #fff;
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.paper::after {
+  content: "A4 示意";
+  position: absolute;
+  left: 6px;
+  bottom: 4px;
+  font: 400 9px/1 var(--mono);
+  color: #b9c0bb;
+}
+.paper-label { display: flex; }
+.paper-label svg { display: block; }
+
+.print-caption {
+  margin: 10px 0 0;
+  text-align: center;
+  font: 400 11px/1.5 var(--mono);
+  color: var(--muted);
+}
+
+.print-opts { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 14px; }
+.print-opts label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font: 400 13px/1.4 var(--sans);
+  color: var(--ink);
+  cursor: pointer;
+}
+.print-opts input { accent-color: var(--ink); }
+.print-opts small { font: 400 11px/1.4 var(--sans); color: var(--muted); }
+.print-tip { margin: 10px 0 0; font: 400 11px/1.6 var(--sans); color: var(--muted); }
+
+.modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+}
+
+/* ---------------- 打印 ---------------- */
+
 .print-sheet { display: none; }
 
 @media print {
@@ -552,12 +654,12 @@ label.switch { display: flex; align-items: center; gap: 9px; height: 38px; margi
   body > *:not(.print-sheet) { display: none !important; }
   .print-sheet {
     display: flex !important;
+    align-items: center;
     justify-content: center;
-    align-items: flex-start;
+    width: 100vw;
+    height: 100vh;
   }
-  .print-sheet svg {
-    display: block;
-    max-width: 100%;
-    height: auto;
-  }
+  body.print-fit .print-sheet { padding: 8mm; box-sizing: border-box; }
+  body.print-fit .print-sheet svg { width: 100%; height: 100%; display: block; }
+  body.print-actual .print-sheet svg { display: block; max-width: 100%; height: auto; }
 }
