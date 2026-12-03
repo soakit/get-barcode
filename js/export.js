@@ -322,45 +322,28 @@
     return Promise.resolve();
   }
 
-  function print(model, dpi) {
+  /**
+   * 打印用 SVG：宽高改成毫米单位。
+   * 打印时内联到页面里，由打印机按矢量栅格化，任何倍率下都清晰。
+   */
+  function svgForPrint(model, dpi) {
     var useDpi = Math.max(dpi, 300);
-    var rendered = offscreen(model, useDpi);
-    var dataUrl = rendered.canvas.toDataURL('image/png');
-    var mmW = rendered.layout.outW / useDpi * 25.4;
-    var mmH = rendered.layout.outH / useDpi * 25.4;
-
-    var frame = document.createElement('iframe');
-    frame.setAttribute('aria-hidden', 'true');
-    frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
-    document.body.appendChild(frame);
-    var doc = frame.contentWindow.document;
-    doc.open();
-    doc.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>打印条码</title>' +
-      '<style>@page{margin:8mm}html,body{margin:0;padding:0}' +
-      'body{display:flex;align-items:flex-start;justify-content:center}' +
-      'img{width:' + mmW.toFixed(2) + 'mm;height:' + mmH.toFixed(2) + 'mm;image-rendering:pixelated}' +
-      '</style></head><body><img alt="" src="' + dataUrl + '"></body></html>');
-    doc.close();
-
-    var img = doc.querySelector('img');
-    function fire() {
-      setTimeout(function () {
-        try {
-          frame.contentWindow.focus();
-          frame.contentWindow.print();
-        } catch (e) { /* 用户取消打印 */ }
-        setTimeout(function () {
-          if (frame.parentNode) frame.parentNode.removeChild(frame);
-        }, 60000);
-      }, 120);
-    }
-    if (img && !img.complete) img.onload = fire;
-    else fire();
+    var L = global.BarcodeRender.layout(model, useDpi);
+    var rot = model.rotation || 0;
+    var outW = rot % 180 === 0 ? L.width : L.height;
+    var outH = rot % 180 === 0 ? L.height : L.width;
+    var mmW = outW / useDpi * 25.4;
+    var mmH = outH / useDpi * 25.4;
+    var svg = global.BarcodeRender.toSvg(model, useDpi)
+      .replace(/^<\?xml[^>]*\?>\s*/, '')
+      .replace(/width="\d+" height="\d+"/,
+        'width="' + mmW.toFixed(2) + 'mm" height="' + mmH.toFixed(2) + 'mm"');
+    return { svg: svg, mmW: mmW, mmH: mmH };
   }
 
   global.BarcodeExport = {
     download: download,
-    print: print,
+    svgForPrint: svgForPrint,
     encodeGif: encodeGif,
     zlibStore: zlibStore,
     hexToRgb: hexToRgb

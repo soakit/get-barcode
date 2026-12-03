@@ -362,6 +362,11 @@ label.switch { display: flex; align-items: center; gap: 9px; height: 38px; margi
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+.readout .warn {
+  color: #b45309;
+  border-bottom: 1px dotted currentColor;
+  cursor: help;
+}
 
 .sheet {
   position: relative;
@@ -531,11 +536,28 @@ label.switch { display: flex; align-items: center; gap: 9px; height: 38px; margi
   * { transition-duration: .01ms !important; }
 }
 
+/* 打印：只输出 print-sheet 里的矢量图，按实际毫米尺寸排版 */
+.print-sheet { display: none; }
+
 @media print {
-  .topbar, .panel, .toolbar, .stage-head, .stage-note, .foot { display: none !important; }
-  body { background: #fff; }
-  .bench { display: block; margin: 0; padding: 0; }
-  .stage { border: 0; padding: 0; }
-  .sheet { border: 0; padding: 0; background-image: none; }
-  .crop, .laser { display: none; }
+  @page { margin: 0; }
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body > *:not(.print-sheet) { display: none !important; }
+  .print-sheet {
+    display: flex !important;
+    justify-content: center;
+    align-items: flex-start;
+  }
+  .print-sheet svg {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
 }

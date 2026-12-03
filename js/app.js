@@ -49,6 +49,7 @@
   var lastEncoded = null;
   var frame = null;
   var saveTimer = null;
+  var printTimer = null;
 
   /* ---------------- 初始化 ---------------- */
 
@@ -262,7 +263,6 @@
     var dpi = R.fitDpi(model, availW, availH);
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     var L = R.render($('preview'), model, dpi, dpr);
-
     // 窄屏时允许等比缩小显示，避免条码被裁切
     if (L.outW > availW) {
       var k = availW / L.outW;
@@ -270,9 +270,33 @@
       $('preview').style.height = Math.floor(L.outH * k) + 'px';
     }
 
-    updateReadout(L, model);
+    updateReadout(model);
     if (animate) sweep();
     saveState();
+    schedulePrintSheet();
+  }
+
+  /**
+   * 打印容器：放一份按毫米定尺寸的矢量 SVG。
+   * 「打印」按钮和浏览器 Cmd/Ctrl+P 都走这里，避免打印屏幕上的小画布。
+   */
+  function updatePrintSheet() {
+    var host = $('printSheet');
+    if (!host) return;
+    if (!lastModel) {
+      host.innerHTML = '';
+      return;
+    }
+    try {
+      host.innerHTML = EXPORT.svgForPrint(lastModel, state.dpi).svg;
+    } catch (e) {
+      host.innerHTML = '';
+    }
+  }
+
+  function schedulePrintSheet() {
+    clearTimeout(printTimer);
+    printTimer = setTimeout(updatePrintSheet, 500);
   }
 
   function fail(message) {
@@ -302,7 +326,9 @@
     saveState();
   }
 
-  function updateReadout(L, model) {
+  function updateReadout(model) {
+    // 按导出 dpi 单独算一遍版面，避免用预览画布的像素冒充导出尺寸
+    var L = R.layout(model, state.dpi);
     var rotated = state.rotation % 180 !== 0;
     var w = rotated ? L.height : L.width;
     var h = rotated ? L.width : L.height;
@@ -312,8 +338,12 @@
     var modules = model.matrix
       ? model.matrix.cols + ' × ' + model.matrix.rows
       : String(model.bits.length);
-    $('readout').textContent = modules + ' 模块 · ' + mmW + ' × ' + mmH +
-      ' mm · ' + w + ' × ' + h + ' px · ' + dpi + ' dpi';
+    var moduleMm = L.ppm / dpi * 25.4;
+    var warn = moduleMm < 0.2
+      ? ' · <span class="warn" title="打印后每个模块不到 0.2 mm，扫码成功率会下降，建议加大模块宽度">模块偏窄</span>'
+      : '';
+    $('readout').innerHTML = modules + ' 模块 · ' + mmW + ' × ' + mmH +
+      ' mm · ' + w + ' × ' + h + ' px · ' + dpi + ' dpi' + warn;
   }
 
   function sweep() {
@@ -424,9 +454,12 @@
 
     $('print').addEventListener('click', function () {
       if (!lastModel) return;
-      EXPORT.print(lastModel, state.dpi);
-      note('已打开打印预览');
+      updatePrintSheet();
+      note('打印时请把缩放设为 100%');
+      setTimeout(function () { window.print(); }, 60);
     });
+
+    window.addEventListener('beforeprint', updatePrintSheet);
 
     var resizeTimer = null;
     window.addEventListener('resize', function () {
