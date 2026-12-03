@@ -2,7 +2,7 @@
 
 纯前端的在线条码生成器，复刻 [barcode.cnaidc.com 的 Code 128 生成页](https://barcode.cnaidc.com/html/BCGcode128b.php) 的核心功能：选码制、填数据、调尺寸字体颜色、实时预览、导出图片/矢量/PDF、直接打印。所有编码与文件生成都在浏览器里完成，没有后端、不上传数据。
 
-在线使用：<https://soakit.github.io/get-barcode/>
+在线使用：<https://blog.fshare.wang/get-barcode/>（GitHub Pages，`soakit.github.io/get-barcode/` 会跳转到该域名）
 
 ## 功能
 
